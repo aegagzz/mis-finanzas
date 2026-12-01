@@ -45,7 +45,7 @@ export function nombreMes(clave) {
 }
 
 // ── Periodos ─────────────────────────────────────────────────────────────────
-// periodo: {tipo:'semana', inicio (domingo)} | {tipo:'mes', mes} | {tipo:'anio'} | {tipo:'personalizado', desde, hasta}
+// periodo: {tipo:'dia', fecha} | {tipo:'semana', inicio (domingo)} | {tipo:'mes', mes} | {tipo:'anio'} | {tipo:'personalizado', desde, hasta}
 
 const aDia = (iso) => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / 86400000;
 const deDia = (n) => new Date(n * 86400000).toISOString().slice(0, 10);
@@ -69,6 +69,7 @@ export function restarMeses(fecha, n) {
 export function rangoPeriodo(periodo, hoy) {
   switch (periodo.tipo) {
     case 'mes': return rangoMes(periodo.mes);
+    case 'dia': return { desde: periodo.fecha, hasta: periodo.fecha };
     case 'semana': return { desde: periodo.inicio, hasta: sumarDias(periodo.inicio, 6) };
     case 'anio': return { desde: `${hoy.slice(0, 4)}-01-01`, hasta: hoy };
     case 'personalizado': {
@@ -91,6 +92,12 @@ export function rangosComparacionPeriodo(periodo, hoy) {
     const n = aDia(hasta) - aDia(actual.desde) + 1;
     return { actual: { desde: actual.desde, hasta }, anterior: { desde: sumarDias(actual.desde, -n), hasta: sumarDias(actual.desde, -1) } };
   }
+  if (periodo.tipo === 'dia') {
+    // Un día contra el mismo día de la semana pasada (martes contra martes).
+    if (actual.desde > hoy) return { actual, anterior: null };
+    const antes = sumarDias(actual.desde, -7);
+    return { actual, anterior: { desde: antes, hasta: antes } };
+  }
   if (periodo.tipo === 'semana') {
     // Semana en curso: domingo..hoy contra los mismos días de la semana anterior.
     if (actual.desde > hoy) return { actual, anterior: null };
@@ -103,8 +110,17 @@ export function rangosComparacionPeriodo(periodo, hoy) {
 const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const fechaCorta = (iso) => `${Number(iso.slice(8, 10))} ${MESES_CORTOS[Number(iso.slice(5, 7)) - 1]}`;
 
+const DIAS_SEMANA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+
 export function etiquetaPeriodo(periodo, hoy) {
   if (periodo.tipo === 'mes') return nombreMes(periodo.mes);
+  if (periodo.tipo === 'dia') {
+    const f = periodo.fecha;
+    const texto = `${DIAS_SEMANA[new Date(aDia(f) * 86400000).getUTCDay()]} ${fechaCorta(f)} ${f.slice(0, 4)}`;
+    if (f === hoy) return `Hoy · ${texto}`;
+    if (f === sumarDias(hoy, -1)) return `Ayer · ${texto}`;
+    return texto;
+  }
   if (periodo.tipo === 'anio') return `Este año (${hoy.slice(0, 4)})`;
   const { desde, hasta } = rangoPeriodo(periodo, hoy);
   const mismoAnio = desde.slice(0, 4) === hasta.slice(0, 4);

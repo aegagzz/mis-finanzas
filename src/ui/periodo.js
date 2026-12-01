@@ -1,8 +1,8 @@
-// Selector de periodo: Semana (‹ ›) · Mes (‹ ›) · Año · Elegir (del ___ al ___).
+// Selector de periodo: Día (‹ ›) · Semana (‹ ›) · Mes (‹ ›) · Año · Elegir (del ___ al ___).
 import { h } from './dom.js';
 import { claveMes, mesAnterior, mesSiguiente, nombreMes, etiquetaPeriodo, rangoPeriodo, inicioSemana, sumarDias } from '../dates.js';
 
-const OPCIONES = [['semana', 'Semana'], ['mes', 'Mes'], ['anio', 'Año'], ['personalizado', 'Elegir']];
+const OPCIONES = [['dia', 'Día'], ['semana', 'Semana'], ['mes', 'Mes'], ['anio', 'Año'], ['personalizado', 'Elegir']];
 
 function navegador(etiqueta, { anterior, siguiente, haySiguiente, nombre }) {
   return h('div', { class: 'mes-cabecera' },
@@ -20,6 +20,7 @@ export function selectorPeriodo(ctx) {
     if (tipo === p.tipo) return;
     if (tipo === 'mes') ctx.cambiarPeriodo({ tipo: 'mes', mes: mesActual });
     else if (tipo === 'semana') ctx.cambiarPeriodo({ tipo: 'semana', inicio: inicioSemana(hoy) });
+    else if (tipo === 'dia') ctx.cambiarPeriodo({ tipo: 'dia', fecha: hoy });
     else if (tipo === 'personalizado') {
       const r = rangoPeriodo(p, hoy); // empieza con el rango que ya estaba a la vista
       ctx.cambiarPeriodo({ tipo, desde: r.desde < hoy ? r.desde : hoy, hasta: r.hasta < hoy ? r.hasta : hoy });
@@ -36,6 +37,12 @@ export function selectorPeriodo(ctx) {
       nombre: 'Mes', haySiguiente: p.mes < mesActual,
       anterior: () => ctx.cambiarPeriodo({ tipo: 'mes', mes: mesAnterior(p.mes) }),
       siguiente: () => ctx.cambiarPeriodo({ tipo: 'mes', mes: mesSiguiente(p.mes) }),
+    });
+  } else if (p.tipo === 'dia') {
+    detalle = navegador(etiquetaPeriodo(p, hoy), {
+      nombre: 'Día', haySiguiente: p.fecha < hoy,
+      anterior: () => ctx.cambiarPeriodo({ tipo: 'dia', fecha: sumarDias(p.fecha, -1) }),
+      siguiente: () => ctx.cambiarPeriodo({ tipo: 'dia', fecha: sumarDias(p.fecha, 1) }),
     });
   } else if (p.tipo === 'semana') {
     detalle = navegador(etiquetaPeriodo(p, hoy), {

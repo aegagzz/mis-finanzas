@@ -81,3 +81,23 @@ test('personalizado que termina en el futuro compara sólo hasta hoy', () => {
 test('personalizado que empieza en el futuro no tiene comparación', () => {
   assert.equal(rangosComparacionPeriodo({ tipo: 'personalizado', desde: '2026-12-01', hasta: '2026-12-31' }, HOY).anterior, null);
 });
+
+// ── Día ──────────────────────────────────────────────────────────────────────
+test('rango de un día', () => {
+  assert.deepEqual(rangoPeriodo({ tipo: 'dia', fecha: '2026-11-20' }, HOY), { desde: '2026-11-20', hasta: '2026-11-20' });
+});
+test('el día se compara con el mismo día de la semana pasada', () => {
+  assert.deepEqual(rangosComparacionPeriodo({ tipo: 'dia', fecha: '2026-12-01' }, '2026-12-01'), {
+    actual: { desde: '2026-12-01', hasta: '2026-12-01' },
+    anterior: { desde: '2026-11-24', hasta: '2026-11-24' },
+  });
+});
+test('un día futuro no tiene comparación', () => {
+  assert.equal(rangosComparacionPeriodo({ tipo: 'dia', fecha: '2026-11-25' }, HOY).anterior, null);
+});
+test('etiquetas de día: hoy, ayer y otros', () => {
+  assert.equal(etiquetaPeriodo({ tipo: 'dia', fecha: '2026-11-24' }, HOY), 'Hoy · martes 24 nov 2026');
+  assert.equal(etiquetaPeriodo({ tipo: 'dia', fecha: '2026-11-23' }, HOY), 'Ayer · lunes 23 nov 2026');
+  assert.equal(etiquetaPeriodo({ tipo: 'dia', fecha: '2026-11-22' }, HOY), 'domingo 22 nov 2026');
+  assert.equal(etiquetaPeriodo({ tipo: 'dia', fecha: '2027-01-01' }, '2027-01-02'), 'Ayer · viernes 1 ene 2027');
+});
